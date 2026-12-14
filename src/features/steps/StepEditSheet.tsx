@@ -1,3 +1,4 @@
+import { useDeadlineMode } from '@/lib/useDeadlineMode'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -32,6 +33,7 @@ export function StepEditSheet({ step, initialStatus, onClose }: Props) {
     ...stepFormInput(step),
     ...(initialStatus ? { status: initialStatus } : {}),
   }))
+  const changeMode = useDeadlineMode()
   const [errors, setErrors] = useState<StepFormErrors>({})
   const formId = useId()
 
@@ -141,7 +143,9 @@ export function StepEditSheet({ step, initialStatus, onClose }: Props) {
                   type="radio"
                   name={`${formId}-deadline-mode`}
                   checked={values.deadline_mode === mode}
-                  onChange={() => setValues((v) => ({ ...v, deadline_mode: mode, deadline: '' }))}
+                  onChange={() =>
+                    setValues({ ...values, deadline_mode: mode, deadline: changeMode(values.deadline, mode) })
+                  }
                 />
                 {mode === 'date' ? '日付だけ' : '時刻まで'}
               </label>

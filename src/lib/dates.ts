@@ -124,6 +124,13 @@ export function addMonths(month: MonthKey, n: number): MonthKey {
   return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`
 }
 
+// 移動先に同じ日がなければ月末に合わせる。
+export function shiftDateByMonths(day: DateOnly, n: number): DateOnly {
+  const month = addMonths(monthOf(day), n)
+  const candidate = month + day.slice(7)
+  return isDateOnly(candidate) ? candidate : addDaysToDate(addMonths(month, 1) + '-01', -1)
+}
+
 /** 月の表示用: 2026年11月 */
 export function formatMonth(month: MonthKey): string {
   const [y, m] = month.split('-').map(Number) as [number, number]

@@ -1,3 +1,4 @@
+import { useCurrentTime } from '@/lib/useCurrentTime'
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -6,7 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { entriesBetween, groupByDay } from '@/lib/calendar'
 import {
   addDaysToDate,
-  addMonths,
+  shiftDateByMonths,
   formatJstDate,
   formatMonth,
   monthOf,
@@ -27,10 +28,11 @@ type View = 'month' | 'upcoming' | 'tasks'
 
 // カレンダー（設計書 02 §3.6、D8）。月の表と、選んだ日の一覧。予定・タスクはここから追加・編集・完了できる
 export function CalendarPage() {
-  const today = todayJst()
+  const today = todayJst(useCurrentTime())
   const [view, setView] = useState<View>('month')
-  const [month, setMonth] = useState(monthOf(today))
-  const [selected, setSelected] = useState<DateOnly>(today)
+  const [picked, setPicked] = useState<DateOnly | null>(null)
+  const selected = picked ?? today
+  const month = monthOf(selected)
   const [adding, setAdding] = useState<'event' | 'task' | null>(null)
   const items = useCalendarItems()
   const byDay = useMemo(() => groupByDay(items.data ?? []), [items.data])
@@ -95,13 +97,13 @@ export function CalendarPage() {
       ) : (
         <>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <Button variant="ghost" aria-label="前の月" onClick={() => setMonth((m) => addMonths(m, -1))}>
+            <Button variant="ghost" aria-label="前の月" onClick={() => setPicked(shiftDateByMonths(selected, -1))}>
               ‹
             </Button>
             <h2 className="text-lg font-bold" aria-live="polite">
               {formatMonth(month)}
             </h2>
-            <Button variant="ghost" aria-label="次の月" onClick={() => setMonth((m) => addMonths(m, 1))}>
+            <Button variant="ghost" aria-label="次の月" onClick={() => setPicked(shiftDateByMonths(selected, 1))}>
               ›
             </Button>
           </div>
@@ -110,8 +112,7 @@ export function CalendarPage() {
               type="button"
               className="min-h-10 px-2 text-sm font-semibold text-sage-700"
               onClick={() => {
-                setMonth(monthOf(today))
-                setSelected(today)
+                setPicked(null)
               }}
             >
               今日へ
@@ -147,8 +148,7 @@ export function CalendarPage() {
                           aria-pressed={selected === day}
                           aria-label={`${formatJstDate(day)} ${entries.length > 0 ? `${entries.length}件` : '予定なし'}`}
                           onClick={() => {
-                            setSelected(day)
-                            if (!inMonth) setMonth(monthOf(day))
+                            setPicked(day)
                           }}
                           className={`flex min-h-12 w-full flex-col items-center justify-start rounded-lg pt-1 text-sm aria-pressed:bg-sage-700 aria-pressed:text-white ${
                             inMonth ? '' : 'text-muted/60'
@@ -186,7 +186,9 @@ export function CalendarPage() {
       )}
 
       {adding === 'event' && <EventSheet day={view === 'month' ? selected : today} onClose={() => setAdding(null)} />}
-      {adding === 'task' && <TaskSheet onClose={() => setAdding(null)} />}
+      {adding === 'task' && (
+        <TaskSheet day={view === 'month' ? (picked ?? undefined) : undefined} onClose={() => setAdding(null)} />
+      )}
     </>
   )
 }

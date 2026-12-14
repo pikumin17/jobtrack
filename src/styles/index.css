@@ -25,6 +25,15 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  /* 固定ナビにキーボードフォーカスが隠れないようにする。 */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    }
+  }
   body {
     @apply bg-cream text-ink font-sans antialiased;
     min-height: 100dvh;
@@ -32,5 +41,14 @@
   :focus-visible {
     outline: 3px solid var(--color-sage-700);
     outline-offset: 2px;
+  }
+}
+
+/* 14px のユーティリティ指定より優先し、iOS で入力のたびに画面が拡大されるのを防ぐ。 */
+@media (width < 48rem) {
+  input:not([type='checkbox'], [type='radio'], [type='file']),
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
   }
 }
