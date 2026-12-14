@@ -58,6 +58,7 @@ export function CompaniesPage() {
   const [filtering, setFiltering] = useState(false)
   const shown = useMemo(() => (rows ? queryCompanies(rows, filters, sort) : undefined), [rows, filters, sort])
   const filterCount = countFilters(filters)
+  const hasConditions = filterCount > 0 || filters.q.trim() !== ''
   const recent = useRecentTimeline(300, view === 'card')
   const latest = useMemo(() => latestByCompany(recent.data ?? []), [recent.data])
 
@@ -79,7 +80,7 @@ export function CompaniesPage() {
             className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-base"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" onClick={() => setFiltering(true)}>
+            <Button variant="secondary" aria-haspopup="dialog" onClick={() => setFiltering(true)}>
               絞り込み{filterCount > 0 ? `（${filterCount}）` : ''}
             </Button>
             <label className="sr-only" htmlFor="company-sort">
@@ -89,7 +90,7 @@ export function CompaniesPage() {
               id="company-sort"
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
-              className="min-h-11 rounded-xl border border-line bg-surface px-3 text-sm"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-2 text-base sm:flex-none sm:text-sm"
             >
               {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
                 <option key={k} value={k}>
@@ -97,7 +98,12 @@ export function CompaniesPage() {
                 </option>
               ))}
             </select>
-            <div role="group" aria-label="表示" className="ml-auto flex rounded-xl border border-line bg-surface p-0.5">
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p role="status" className="text-sm font-semibold text-muted tabular-nums">
+              {hasConditions ? `${rows.length}社中 ${shown?.length ?? 0}社` : `全${rows.length}社`}
+            </p>
+            <div role="group" aria-label="表示" className="flex rounded-xl border border-line bg-surface p-0.5">
               {(['compact', 'card'] as const).map((v) => (
                 <button
                   key={v}
@@ -107,13 +113,29 @@ export function CompaniesPage() {
                     setView(v)
                     saveView(v)
                   }}
-                  className="min-h-10 rounded-lg px-3 text-sm aria-pressed:bg-sage-700 aria-pressed:font-semibold aria-pressed:text-surface"
+                  className="min-h-11 rounded-lg px-2.5 text-sm aria-pressed:bg-sage-700 aria-pressed:font-semibold aria-pressed:text-surface"
                 >
                   {v === 'compact' ? 'コンパクト' : '詳細カード'}
                 </button>
               ))}
             </div>
           </div>
+          {hasConditions && !!shown?.length && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-sage-100 px-3 text-sm text-sage-800">
+              <span>
+                {[filters.q.trim() && 'キーワード検索中', filterCount > 0 && `絞り込み ${filterCount}件`]
+                  .filter(Boolean)
+                  .join('・')}
+              </span>
+              <button
+                type="button"
+                className="ml-auto min-h-11 font-semibold underline underline-offset-2"
+                onClick={() => setFilters(EMPTY_FILTERS)}
+              >
+                条件をすべて外す
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -136,7 +158,7 @@ export function CompaniesPage() {
           ))}
         </ul>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2" aria-label="企業一覧">
+        <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2" aria-label="企業一覧">
           {shown.map((row) => (
             <CardRow key={row.company.id} row={row} latest={latest.get(row.company.id)} />
           ))}
@@ -175,7 +197,7 @@ function Chips({ row }: { row: ListRow }) {
   )
 }
 
-// 1社2行（02 §2.4 コンパクト一覧）
+// 狭い画面では志望度と件数をまとめ、企業名と次回予定を読みやすくする。
 function CompactRow({ row }: { row: ListRow }) {
   const { company, summary } = row
   const next = summary.next[0]
@@ -184,8 +206,10 @@ function CompactRow({ row }: { row: ListRow }) {
     <li>
       <Link to={`/companies/${company.id}`} className="block px-4 py-3 hover:bg-sage-100 focus-visible:bg-sage-100">
         <span className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate font-semibold">{company.name}</span>
-          <PreferenceDisplay preference={company.preference} />
+          <span className="min-w-0 flex-1 break-all font-semibold">{company.name}</span>
+          <span className="hidden sm:inline-flex">
+            <PreferenceDisplay preference={company.preference} />
+          </span>
           <StatusBadge selectionStatus={company.selection_status} applicationStatus={company.application_status} />
           {hasAttention(row) && (
             <span className="text-warn" aria-label="注意あり" role="img">
@@ -193,8 +217,8 @@ function CompactRow({ row }: { row: ListRow }) {
             </span>
           )}
         </span>
-        <span className="mt-1 flex items-center gap-2 text-xs text-muted">
-          <span className="min-w-0 flex-1 truncate">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+          <span className="min-w-0 basis-full break-words sm:flex-1">
             {next ? (
               <>
                 次: {scheduleText(next)} {daysLeftText(next)}
@@ -204,6 +228,9 @@ function CompactRow({ row }: { row: ListRow }) {
             ) : (
               '予定なし'
             )}
+          </span>
+          <span className="mr-auto inline-flex sm:hidden">
+            <PreferenceDisplay preference={company.preference} />
           </span>
           <Chips row={row} />
         </span>
@@ -331,7 +358,7 @@ function FilterSheet({
         ...APPLICATION_TYPES.map((t): [ApplicationType, string] => [t, APPLICATION_TYPE_LABELS[t]]),
         ['unset', '未設定'],
       ])}
-      <div className="mt-6 flex items-center justify-between gap-2">
+      <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface py-2">
         <Button variant="ghost" onClick={() => onChange({ ...EMPTY_FILTERS, q: value.q })}>
           条件を外す
         </Button>

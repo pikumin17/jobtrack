@@ -18,16 +18,16 @@ const PRIORITY_SHOWN = 5
 
 // ホーム。集計・要対応（アプリ内アラート）・直近の予定・優先タスク・簡単登録・最近の更新（設計書 02 §2.4・§3.7）
 export function HomePage() {
-  const { rows, isError } = useCompanyRows()
+  const { rows, isError, now } = useCompanyRows()
   const calendar = useCalendarItems()
   const tasks = useTasks()
   const recent = useRecentTimeline()
   const navigate = useNavigate()
   const names = new Map(rows?.map((r) => [r.company.id, r.company.name]))
   const recentItems = (recent.data ?? []).filter((t) => t.company_id && names.has(t.company_id)).slice(0, RECENT)
-  const today = todayJst()
+  const today = todayJst(now)
 
-  const alerts = useMemo(() => (calendar.data ? calendarAlerts(calendar.data) : undefined), [calendar.data])
+  const alerts = useMemo(() => (calendar.data ? calendarAlerts(calendar.data, now) : undefined), [calendar.data, now])
   const alertNotes = new Map(alerts?.map((a) => [`${a.entry.item_type}-${a.entry.source_id}`, a.message]))
   const alertKeys = new Set(alertNotes.keys())
   // 直近の予定: 今日から7日間の未完了のもの（要対応に出したものは除く）
@@ -51,7 +51,7 @@ export function HomePage() {
   return (
     <>
       <PageHeader title="ホーム" />
-      <p className="text-sm text-muted">今日は {formatJstDate(todayJst())} です。</p>
+      <p className="text-sm text-muted">今日は {formatJstDate(today)} です。</p>
 
       {isError ? (
         <div className="mt-4">

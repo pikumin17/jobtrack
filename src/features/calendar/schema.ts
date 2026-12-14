@@ -1,7 +1,13 @@
 // 予定・タスクの入力欄の検査（DB の CHECK と同じ上限）。日時は JST の入力として解釈し、UTC で保存する
 import { z } from 'zod'
 import type { Database, EventKind, JobEvent, Task } from '@/lib/database.types'
-import { fromJstDateTimeInput, isDateOnly, toJstDateTimeInput } from '@/lib/dates'
+import {
+  addDaysToDate,
+  calendarDaysBetweenJst,
+  fromJstDateTimeInput,
+  isDateOnly,
+  toJstDateTimeInput,
+} from '@/lib/dates'
 
 export const EVENT_KIND_LABELS: Record<EventKind, string> = {
   briefing: '説明会',
@@ -71,6 +77,23 @@ export function eventFormInput(event: JobEvent): EventFormInput {
     place: event.place ?? '',
     url: event.url ?? '',
     memo: event.memo ?? '',
+  }
+}
+
+// 終日の切替時は表示中の日付を優先し、日をまたぐ予定でも元の長さを保つ。
+export function toggleAllDay(input: EventFormInput): EventFormInput {
+  const start = input.starts_at.slice(0, 10)
+  if (!input.all_day) return { ...input, all_day: true, date: start }
+  if (!input.date) return { ...input, all_day: false, starts_at: '', ends_at: '' }
+  const end = input.ends_at.slice(0, 10)
+  return {
+    ...input,
+    all_day: false,
+    starts_at: input.date + (input.starts_at.slice(10) || 'T10:00'),
+    ends_at:
+      isDateOnly(start) && isDateOnly(end) && isDateOnly(input.date)
+        ? addDaysToDate(input.date, calendarDaysBetweenJst(start, end)) + input.ends_at.slice(10)
+        : input.ends_at,
   }
 }
 

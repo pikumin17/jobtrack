@@ -1,3 +1,4 @@
+import { useDeadlineMode } from '@/lib/useDeadlineMode'
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -16,6 +17,7 @@ import {
   parseTaskForm,
   PRIORITY_LABELS,
   taskFormInput,
+  toggleAllDay,
   type EventFormErrors,
   type EventFormInput,
   type TaskFormErrors,
@@ -169,7 +171,7 @@ export function EventSheet({ event, day, companyId, onClose }: EventSheetProps) 
         </div>
 
         <label className="inline-flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" checked={values.all_day} onChange={(e) => set('all_day', e.target.checked)} />
+          <input type="checkbox" checked={values.all_day} onChange={() => setValues(toggleAllDay)} />
           終日
         </label>
         {values.all_day ? (
@@ -297,6 +299,7 @@ export function TaskSheet({ task, companyId, day, onClose }: TaskSheetProps) {
   const [values, setValues] = useState<TaskFormInput>(() =>
     task ? taskFormInput(task) : emptyTaskForm(companyId, day),
   )
+  const changeMode = useDeadlineMode()
   const [errors, setErrors] = useState<TaskFormErrors>({})
   const formId = useId()
   const busy = add.isPending || update.isPending || remove.isPending
@@ -377,7 +380,7 @@ export function TaskSheet({ task, companyId, day, onClose }: TaskSheetProps) {
                   type="radio"
                   name={id('due-mode')}
                   checked={values.due_mode === mode}
-                  onChange={() => setValues((v) => ({ ...v, due_mode: mode, due: '' }))}
+                  onChange={() => setValues({ ...values, due_mode: mode, due: changeMode(values.due, mode) })}
                 />
                 {label}
               </label>

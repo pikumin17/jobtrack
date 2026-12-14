@@ -1,3 +1,4 @@
+import { useCurrentTime } from '@/lib/useCurrentTime'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
@@ -64,6 +65,7 @@ function CompanyDetail({ company }: { company: Company }) {
   // ゴミ箱内の企業は読み取りだけ（DB でも拒否される。設計書 02 §3.9）
   const readOnly = company.deleted_at !== null
   // バッジは DB が保存した選考状態と同じ判定表で、読み込んだステップから求める（ステップを変えた直後もずれない。02 §3.5.3）
+  const now = useCurrentTime()
   const judged = steps.data
     ? judgeSelectionStatus(company.final_outcome, steps.data)
     : { status: company.selection_status, reason: company.selection_status_reason }
@@ -75,12 +77,13 @@ function CompanyDetail({ company }: { company: Company }) {
       summarizeCompany(
         { ...company, selection_status: judged.status, selection_status_reason: judged.reason },
         steps.data ?? [],
+        now,
       ),
-    [company, judged.status, judged.reason, steps.data],
+    [company, judged.status, judged.reason, steps.data, now],
   )
   const warnings = useMemo(
-    () => inputWarnings(company, steps.data ?? []).filter((w) => !dismissed.has(w.fingerprint)),
-    [company, steps.data, dismissed],
+    () => inputWarnings(company, steps.data ?? [], now).filter((w) => !dismissed.has(w.fingerprint)),
+    [company, steps.data, dismissed, now],
   )
   const keepAsIs = readOnly ? undefined : (fingerprint: string) => setDismissed(dismissWarning(fingerprint))
 

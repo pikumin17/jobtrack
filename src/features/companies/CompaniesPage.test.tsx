@@ -128,6 +128,24 @@ describe('企業一覧', () => {
     expect(screen.getAllByRole('link')).toHaveLength(2)
   })
 
+  it('検索結果が残っていても件数が分かり、検索と絞り込みを一度で解除できる', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const search = await screen.findByRole('searchbox')
+    expect(screen.getByRole('status')).toHaveTextContent('全2社')
+    await user.type(search, 'A')
+    await user.click(screen.getByRole('button', { name: '絞り込み' }))
+    const sheet = screen.getByRole('dialog')
+    await user.click(within(sheet).getByLabelText('応募済み'))
+    await user.click(within(sheet).getByRole('button', { name: '1社を表示' }))
+    expect(screen.getByRole('status')).toHaveTextContent('2社中 1社')
+    await user.click(screen.getByRole('button', { name: '条件をすべて外す' }))
+    expect(search).toHaveValue('')
+    expect(screen.getByRole('status')).toHaveTextContent('全2社')
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: '絞り込み' })).toBeInTheDocument()
+  })
+
   it('詳細カードに切り替えると端末に記憶する', async () => {
     const user = userEvent.setup()
     renderPage()

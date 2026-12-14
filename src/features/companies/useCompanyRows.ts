@@ -1,3 +1,4 @@
+import { useCurrentTime } from '@/lib/useCurrentTime'
 import { useMemo } from 'react'
 import { useAllSteps, type StepSummaryRow } from '@/features/steps/api'
 import { summarizeCompany } from '@/lib/companySummary'
@@ -6,7 +7,9 @@ import { useCompanies } from './api'
 import type { ListRow } from './listQuery'
 
 // 一覧・ホーム用: 企業ごとに結果待ち・次回予定・注意・入力警告の件数を求める（表示のたびに計算、保存しない）
-export function useCompanyRows(now?: Date) {
+export function useCompanyRows(at?: Date) {
+  const clock = useCurrentTime()
+  const now = at ?? clock
   const companies = useCompanies()
   const steps = useAllSteps()
   const rows = useMemo((): ListRow[] | undefined => {
@@ -23,5 +26,5 @@ export function useCompanyRows(now?: Date) {
       }
     })
   }, [companies.data, steps.data, now])
-  return { rows, isError: companies.isError || steps.isError }
+  return { rows, now, isError: companies.isError || steps.isError }
 }
