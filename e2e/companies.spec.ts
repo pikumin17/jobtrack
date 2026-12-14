@@ -65,4 +65,32 @@ test.describe('企業の登録と編集', () => {
     await expect(otherPage.getByText('企業が見つかりません')).toBeVisible()
     await other.close()
   })
+
+  test('同名の企業は既存の企業を開くか、別企業として追加できる', async ({ page }, testInfo) => {
+    const companyName = `E2E重複確認 ${Date.now()} ${testInfo.project.name}`
+    const input = page.getByLabel('企業名', { exact: true })
+    const add = page.getByRole('button', { name: '追加', exact: true })
+    const row = page.getByRole('link', { name: new RegExp(companyName) })
+    const warning = page.getByRole('region', { name: '同じ名前の企業が登録されています' })
+    await page.goto('/companies')
+    await input.fill(companyName)
+    await add.click()
+    await expect(row).toHaveCount(1)
+    const existingUrl = await row.getAttribute('href')
+
+    await input.fill(companyName)
+    await add.click()
+    await expect(warning).toBeVisible()
+    await expect(warning.getByRole('link')).toHaveAttribute('href', existingUrl!)
+    await warning.getByRole('link').click()
+    await expect(page.getByRole('heading', { name: companyName })).toBeVisible()
+
+    await page.goto('/companies')
+    await expect(row).toHaveCount(1)
+    await input.fill(companyName)
+    await add.click()
+    await warning.getByRole('button', { name: '別企業として登録する' }).click()
+    await expect(warning).toBeHidden()
+    await expect(row).toHaveCount(2)
+  })
 })
